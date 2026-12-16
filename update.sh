@@ -93,3 +93,6 @@ if [[ "${LEIOS_GO_BRR:-true}" == "true" ]]; then
 		grep "404.*Not Found" -- ./*.json ./*.plutus 2>/dev/null | cut -d: -f1 | sort -u | xargs rm -f
 	cd ..
 fi
+
+# Fail the update when a network constitution hash and its bundled script disagree.
+python3 ../scripts/check-guardrails.py .
