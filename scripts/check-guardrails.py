@@ -13,11 +13,21 @@ import sys
 
 TAG_PLUTUS_V3 = b"\x03"
 
-# Networks whose published files disagree today. Each entry names the issue
-# that tracks the repair. The check fails if a listed network starts agreeing,
-# so an entry cannot outlive its fix.
+# Networks whose Conway genesis names a constitution script but that bundle no
+# guardrails script to compare it with. The check fails if one gains a script,
+# so an entry cannot outlive its reason.
+NO_BUNDLED_SCRIPT = {"devnet", "sanchonet"}
+
+# Networks whose published files disagree today: the tracking issue, the
+# genesis hash and the hash the bundled script produces. The check fails on any
+# other pair, and when the network starts agreeing, so an entry cannot outlive
+# its fix.
 KNOWN_MISMATCH = {
-    "dijkstra": "https://github.com/blinklabs-io/docker-cardano-configs/issues/96",
+    "dijkstra": (
+        "https://github.com/blinklabs-io/docker-cardano-configs/issues/96",
+        "e8d81a081e3e04243ceccbce2e05721826a640d6cdc835b8ec502857",
+        "2c641bcd73a54fd6e0031b88b4e72950074d3f0f526c73fdc82c91ff",
+    ),
 }
 
 
@@ -39,23 +49,37 @@ def script_hash(path: pathlib.Path) -> str:
 
 def main(root: str) -> int:
     failures = []
+    compared = 0
     for network in sorted(p for p in pathlib.Path(root).iterdir() if p.is_dir()):
         genesis = network / "conway-genesis.json"
         script = network / "guardrails-script.plutus"
-        if not (genesis.exists() and script.exists()):
+        name = network.name
+        want = json.loads(genesis.read_text()).get("constitution", {}).get("script") if genesis.exists() else None
+        if not want:
             continue
-        want = json.loads(genesis.read_text())["constitution"]["script"]
+        if not script.exists():
+            if name not in NO_BUNDLED_SCRIPT:
+                failures.append(f"{name}: genesis names constitution script {want} but there is no guardrails-script.plutus")
+            continue
+        if name in NO_BUNDLED_SCRIPT:
+            failures.append(f"{name}: now bundles a guardrails script; remove it from NO_BUNDLED_SCRIPT")
+            continue
         got = script_hash(script)
-        agrees = want == got
-        tracked = KNOWN_MISMATCH.get(network.name)
-        if agrees and tracked:
-            failures.append(f"{network.name}: hashes now agree; remove it from KNOWN_MISMATCH ({tracked})")
-        elif not agrees and not tracked:
-            failures.append(f"{network.name}: constitution script {want} but guardrails-script.plutus hashes to {got}")
-        elif not agrees:
-            print(f"{network.name}: known mismatch, tracked at {tracked}")
+        compared += 1
+        tracked = KNOWN_MISMATCH.get(name)
+        if want == got:
+            if tracked:
+                failures.append(f"{name}: hashes now agree; remove it from KNOWN_MISMATCH ({tracked[0]})")
+            else:
+                print(f"{name}: ok")
+        elif not tracked:
+            failures.append(f"{name}: constitution script {want} but guardrails-script.plutus hashes to {got}")
+        elif (want, got) != tracked[1:]:
+            failures.append(f"{name}: mismatch changed to {want} / {got}; tracked mismatch is {tracked[1]} / {tracked[2]} ({tracked[0]})")
         else:
-            print(f"{network.name}: ok")
+            print(f"{name}: known mismatch, tracked at {tracked[0]}")
+    if compared == 0:
+        failures.append("no network had both a constitution script and a bundled guardrails script to compare")
     for line in failures:
         print(f"FAIL {line}", file=sys.stderr)
     return 1 if failures else 0
