@@ -25,8 +25,8 @@ NO_BUNDLED_SCRIPT = {"devnet", "sanchonet"}
 KNOWN_MISMATCH = {
     "dijkstra": (
         "https://github.com/blinklabs-io/docker-cardano-configs/issues/96",
-        "e8d81a081e3e04243ceccbce2e05721826a640d6cdc835b8ec502857",
-        "2c641bcd73a54fd6e0031b88b4e72950074d3f0f526c73fdc82c91ff",
+        "e3172285605e502bde008a7efe2b2eec516958b7bae911947a5c9373",
+        "ce3f4e70d90167d18d2434da538cf5f2c53b3b3147bc8c0976302f2e",
     ),
 }
 
