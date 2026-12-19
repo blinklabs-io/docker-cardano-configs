@@ -1,0 +1,20 @@
+# Generated automatically by org-governance-bot. Do not edit manually.
+name: "Guardrails Check"
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - config/**
+      - scripts/check-guardrails.py
+      - .github/workflows/check-guardrails.yml
+
+permissions:
+  contents: read
+
+jobs:
+  orchestrate:
+    uses: blinklabs-io/shared-actions/.github/workflows/reuseable-repo-check.yml@main
+    with:
+      command: python3 scripts/check-guardrails.py config
