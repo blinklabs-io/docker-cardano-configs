@@ -94,14 +94,9 @@ To update the configuration files, run:
 
 `./update.sh` ends by running `scripts/check-guardrails.py`, which fails when a network's constitution script
 hash in its Conway genesis does not match its bundled
-`guardrails-script.plutus`. The published Musashi environment pairs the
-mainnet constitution script hash with the Dijkstra V7 script, so after
-`./update.sh` run
-`cp config/mainnet/guardrails-script.plutus config/musashi/guardrails-script.plutus`
-from the repository root, then `python3 scripts/check-guardrails.py` to confirm,
-until upstream publishes a matching pair.
-Dijkstra has the same kind of mismatch and is listed in the script as a known
-one.
+`guardrails-script.plutus`. Dijkstra and Musashi publish a constitution script
+hash that no bundled script produces; the script lists them as known
+mismatches and fails if either pair changes.
 
 ## License
 
