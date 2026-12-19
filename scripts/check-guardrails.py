@@ -28,6 +28,11 @@ KNOWN_MISMATCH = {
         "e3172285605e502bde008a7efe2b2eec516958b7bae911947a5c9373",
         "ce3f4e70d90167d18d2434da538cf5f2c53b3b3147bc8c0976302f2e",
     ),
+    "musashi": (
+        "https://github.com/blinklabs-io/docker-cardano-configs/issues/102",
+        "e623a8691d4dbff81fac6c1c231d0482f1f20a9e6afe4d021b104977",
+        "ebee5d7bd4fb66759aadcc52c832842df2f89dcc6a49f65c0f90d96d",
+    ),
 }
 
 
