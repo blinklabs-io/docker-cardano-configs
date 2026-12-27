@@ -45,6 +45,10 @@ for network in preview preprod mainnet; do
 	mkdir -p $network
 	cd $network && \
 		for filename in checkpoints.json config{,-bp}.json guardrails-script.plutus peer-snapshot.json topology{,-{genesis-mode,non-bootstrap-peers}}.json {byron,shelley,alonzo,conway,dijkstra}-genesis.json tracer-config.json; do
+			# The preview guardrails script is taken from mainnet below.
+			if [[ $network == preview && $filename == guardrails-script.plutus ]]; then
+				continue
+			fi
 			curl -sL "https://book.play.dev.cardano.org/environments/$network/$filename" | sed \
 				-e 's/127.0.0.1/0.0.0.0/' > "$filename" || exit 1
 			test -s "$filename" || rm -f "$filename"
