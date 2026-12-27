@@ -49,6 +49,20 @@ for network in preview preprod mainnet; do
 	cd ..
 done
 
+# Mainnet and preprod take the node 12 configuration (envelope Version 5,
+# minimum node version 12.0.0, with a Dijkstra genesis) from the pre-release
+# environments, which publish the files shipped in the cardano-node 12.0.1
+# image. The standard environments still publish the older Version 2 envelope.
+for network in mainnet preprod; do
+	for filename in config.json dijkstra-genesis.json; do
+		curl --fail --silent --show-error --location \
+			"https://book.play.dev.cardano.org/environments-pre/$network/$filename" \
+			| sed -e 's/127\.0\.0\.1/0.0.0.0/g' > "$network/$filename.tmp" || exit 1
+		test -s "$network/$filename.tmp" || exit 1
+		mv -- "$network/$filename.tmp" "$network/$filename" || exit 1
+	done
+done
+
 # The preview Conway genesis names the same constitution script as mainnet, but
 # the preview environment serves a different script. Take the mainnet one.
 curl --fail --silent --show-error --location \
