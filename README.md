@@ -79,7 +79,7 @@ Configuration files are fetched from:
   approval is not required there. The constitutional committee and the SPO
   thresholds are the only checks on governance actions. These values come from
   the upstream repositories and are replaced whenever `./update.sh` runs.
-- Standard networks: https://book.play.dev.cardano.org/environments/
+- Standard networks: https://book.play.dev.cardano.org/environments/, except the mainnet and preprod `config.json` and `dijkstra-genesis.json`, which come from https://book.play.dev.cardano.org/environments-pre/ (see the minimum node version section).
 - Musashi: https://book.play.dev.cardano.org/environments-pre/leios/ (enabled by default; set `LEIOS_GO_BRR=false` to skip). The updater applies the existing container metrics binding normalization.
 - DijkstraNet: https://book.play.dev.cardano.org/environments-pre/dijkstra/
 - Devnet: maintained in this repository under `config/devnet`. It began as a copy of the hydra devnet (https://github.com/cardano-scaling/hydra) but now diverges on protocol version, slot and epoch timing, and Plutus cost models, so `update.sh` no longer re-fetches it.
@@ -92,11 +92,46 @@ To update the configuration files, run:
 ./update.sh
 ```
 
-`./update.sh` ends by running `scripts/check-guardrails.py`, which fails when a network's constitution script
-hash in its Conway genesis does not match its bundled
-`guardrails-script.plutus`. Dijkstra and Musashi publish a constitution script
-hash that no bundled script produces; the script lists them as known
-mismatches and fails if either pair changes.
+Two guardrails scripts are not taken from their own network's environment:
+
+- preview: its Conway genesis names the mainnet constitution script, so
+  `update.sh` fetches the mainnet script. The preview environment serves a
+  different script that does not hash to that value.
+- dijkstra: the committed script hashes to its genesis value and the published
+  one does not, so `update.sh` does not fetch it.
+
+Each shipped `guardrails-script.plutus` must hash to the constitution script in
+its network's Conway genesis. The hash is blake2b-224 over the language tag byte
+and the script bytes as the ledger serialises them, which is the CBOR byte string
+wrapping the flat program. Mainnet, preprod and preview envelopes wrap that
+once more in `cborHex`; dijkstra and musashi do not. Verify the hash when
+refreshing.
+
+## Minimum node version
+
+The `config.json` files for mainnet, preprod, preview and dijkstra are versioned
+envelopes that carry a `MinNodeVersion`. A Cardano node older than that version
+will not load the file.
+
+| Network | Envelope `Version` | `MinNodeVersion` |
+| --- | --- | --- |
+| mainnet | 5 | 12.0.0 |
+| preprod | 5 | 12.0.0 |
+| preview | 5 | 12.0.0 |
+| dijkstra | 2 | 11.2.0 |
+
+Mainnet, preprod and preview need node 12.0.0 or newer. Consumers on an older
+node must keep using an earlier image tag.
+
+Dijkstra needs node 11.2.x. Its published genesis carries 251 Plutus V4 cost
+model parameters, and node 11.3.0 and 12.0.1 expect 369 and refuse to load it,
+so the dijkstra config does not start on those versions.
+
+Mainnet and preprod ship the node 12.0.1 configuration for now. `update.sh`
+fetches their `config.json` and `dijkstra-genesis.json` from the pre-release
+environments, which publish the files in the cardano-node 12.0.1 image; the
+standard environments still publish an older envelope with a lower minimum
+version. This choice is deliberate and temporary.
 
 ## License
 
