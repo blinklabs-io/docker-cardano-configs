@@ -49,9 +49,18 @@ for network in preview preprod mainnet; do
 	cd ..
 done
 
-# DijkstraNet is published separately from the standard environments.
+# The preview Conway genesis names the same constitution script as mainnet, but
+# the preview environment serves a different script. Take the mainnet one.
+curl --fail --silent --show-error --location \
+	"https://book.play.dev.cardano.org/environments/mainnet/guardrails-script.plutus" \
+	--output preview/guardrails-script.plutus || exit 1
+
+# DijkstraNet is published separately from the standard environments. Its
+# guardrails-script.plutus is maintained in this repository and not fetched: the
+# published script does not hash to the constitution script in its Conway
+# genesis, and the committed one does.
 mkdir -p dijkstra
-for filename in config.json db-sync-config.json submit-api-config.json topology.json peer-snapshot.json byron-genesis.json shelley-genesis.json alonzo-genesis.json conway-genesis.json dijkstra-genesis.json tracer-config.json guardrails-script.plutus; do
+for filename in config.json db-sync-config.json submit-api-config.json topology.json peer-snapshot.json byron-genesis.json shelley-genesis.json alonzo-genesis.json conway-genesis.json dijkstra-genesis.json tracer-config.json; do
 	curl --fail --silent --show-error --location \
 		"https://book.play.dev.cardano.org/environments-pre/dijkstra/$filename" \
 		--output "dijkstra/$filename" || exit 1
