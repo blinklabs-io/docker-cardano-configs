@@ -92,11 +92,19 @@ To update the configuration files, run:
 ./update.sh
 ```
 
-`./update.sh` ends by running `scripts/check-guardrails.py`, which fails when a network's constitution script
-hash in its Conway genesis does not match its bundled
-`guardrails-script.plutus`. Dijkstra and Musashi publish a constitution script
-hash that no bundled script produces; the script lists them as known
-mismatches and fails if either pair changes.
+Two guardrails scripts are not taken from their own network's environment:
+
+- preview: its Conway genesis names the mainnet constitution script, so
+  `update.sh` fetches the mainnet script. The preview environment serves a
+  different script that does not hash to that value.
+- dijkstra: the committed script hashes to its genesis value and the published
+  one does not, so `update.sh` does not fetch it.
+
+Each shipped `guardrails-script.plutus` must hash to the constitution script in
+its network's Conway genesis. The hash is blake2b-224 over the language tag byte
+and the script bytes as the ledger serialises them, which is the CBOR byte string
+wrapping the flat program. Mainnet and preprod envelopes wrap that once more in
+`cborHex`; dijkstra and musashi do not. Verify the hash when refreshing.
 
 ## License
 
