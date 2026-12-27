@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# A pipeline fails when curl fails, not only when its last command does.
+set -o pipefail
+
 cd config || exit 1
 
 apex_files=(
@@ -42,7 +45,7 @@ for network in preview preprod mainnet; do
 	cd $network && \
 		for filename in checkpoints.json config{,-bp}.json guardrails-script.plutus peer-snapshot.json topology{,-{genesis-mode,non-bootstrap-peers}}.json {byron,shelley,alonzo,conway,dijkstra}-genesis.json tracer-config.json; do
 			curl -sL "https://book.play.dev.cardano.org/environments/$network/$filename" | sed \
-				-e 's/127.0.0.1/0.0.0.0/' > "$filename"
+				-e 's/127.0.0.1/0.0.0.0/' > "$filename" || exit 1
 			test -s "$filename" || rm -f "$filename"
 		done
 		grep "404.*Not Found" -- ./*.json ./*.plutus 2>/dev/null | cut -d: -f1 | sort -u | xargs rm -f
@@ -89,7 +92,7 @@ for network in preview preprod mainnet; do
 	fi
 	cd $network && \
 		for filename in ancillary.vkey genesis.vkey; do
-			curl -sLo "$filename" "$baseurl/$prefix-$network/$filename"
+			curl -sLo "$filename" "$baseurl/$prefix-$network/$filename" || exit 1
 			test -s "$filename" || rm -f "$filename"
 		done
 		grep "404.*Not Found" -- ./*.vkey | cut -d: -f1 | sort -u | xargs rm -f
@@ -110,7 +113,7 @@ if [[ "${LEIOS_GO_BRR:-true}" == "true" ]]; then
 	cd "$target" && \
 		for filename in checkpoints.json config{,-bp}.json guardrails-script.plutus peer-snapshot.json topology{,-{genesis-mode,non-bootstrap-peers}}.json {byron,shelley,alonzo,conway,dijkstra}-genesis.json tracer-config.json; do
 			curl -sL "$baseurl/$network/$filename" | sed \
-				-e 's/127.0.0.1/0.0.0.0/' > "$filename"
+				-e 's/127.0.0.1/0.0.0.0/' > "$filename" || exit 1
 			test -s "$filename" || rm -f "$filename"
 		done
 		grep "404.*Not Found" -- ./*.json ./*.plutus 2>/dev/null | cut -d: -f1 | sort -u | xargs rm -f
