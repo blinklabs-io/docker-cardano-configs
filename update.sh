@@ -31,6 +31,7 @@ for network in prime-testnet prime-mainnet vector-testnet vector-mainnet; do
 		mkdir -p "$stage/$(dirname "$filename")" || exit 1
 		curl --fail --silent --show-error --location \
 			"$baseurl/$filename" --output "$stage/$filename" || exit 1
+		test -s "$stage/$filename" || exit 1
 	done
 	for filename in "${apex_files[@]}"; do
 		mkdir -p "$network/$(dirname "$filename")" || exit 1
@@ -70,7 +71,9 @@ done
 # the preview environment serves a different script. Take the mainnet one.
 curl --fail --silent --show-error --location \
 	"https://book.play.dev.cardano.org/environments/mainnet/guardrails-script.plutus" \
-	--output preview/guardrails-script.plutus || exit 1
+	--output preview/guardrails-script.plutus.tmp || exit 1
+grep -q '"cborHex"' preview/guardrails-script.plutus.tmp || exit 1
+mv -- preview/guardrails-script.plutus.tmp preview/guardrails-script.plutus || exit 1
 
 # DijkstraNet is published separately from the standard environments. Its
 # guardrails-script.plutus is maintained in this repository and not fetched: the
@@ -81,6 +84,7 @@ for filename in config.json db-sync-config.json submit-api-config.json topology.
 	curl --fail --silent --show-error --location \
 		"https://book.play.dev.cardano.org/environments-pre/dijkstra/$filename" \
 		--output "dijkstra/$filename" || exit 1
+	test -s "dijkstra/$filename" || exit 1
 	sed -i 's/127\.0\.0\.1/0.0.0.0/g' "dijkstra/$filename"
 done
 
